@@ -62,8 +62,8 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
       .select('id')
       .eq('user_id', user.id)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled) setRiderRecord(!!data);
+      .then(({ data, error }) => {
+        if (!cancelled) setRiderRecord(error ? false : !!data);
       });
     return () => {
       cancelled = true;
@@ -71,6 +71,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   }, [user, loading, requiredRole]);
 
   const waitingOnRiderCheck =
+    !!user &&
     !!requiredRole &&
     (requiredRole === 'rider' || requiredRole === 'sender') &&
     riderRecord === null;
@@ -113,6 +114,8 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     if (requiredRole === 'sender' && riderRecord === true) {
       return <Navigate to="/rider" replace />;
     }
+
+    if (requiredRole === 'rider' && riderRecord === true) return <>{children}</>;
 
     const redirectPath = resolveRoleRedirect(profile?.role, requiredRole);
     if (redirectPath) {

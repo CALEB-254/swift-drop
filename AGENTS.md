@@ -1,3 +1,7 @@
 - Keep the app-wide theme in `next-themes` with semantic CSS tokens, a dark default, and per-user preferences cached locally and synced to `user_preferences`; this keeps appearance consistent across screens and sessions.
 - Keep staff dashboard workflows in their existing page components and restyle with shared semantic tokens; this protects package and payment behavior from visual redesigns.
 - Reuse SecureTrackingShare in journey dialogs and the tracking page so link creation and sharing follow one consistent flow.
+- Guard dashboards with verified sessions and server-owned role data; unknown roles or admin levels grant no access.
+- Public tracking returns only sanitized status events, never notification bodies, release codes, or personal details.
+- Use the database-backed atomic limiter for financial endpoints and tracking; return retry information without rolling back limiter writes.
+- Authentication preflight limits supplement, but do not replace, the hosted authentication service's own protections.

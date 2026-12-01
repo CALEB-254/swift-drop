@@ -6,7 +6,8 @@ describe("roleHome", () => {
     expect(roleHome("admin")).toBe("/admin");
     expect(roleHome("agent")).toBe("/agent");
     expect(roleHome("sender")).toBe("/sender");
-    expect(roleHome(null)).toBe("/sender");
+    expect(roleHome("rider")).toBe("/rider");
+    expect(roleHome(null)).toBe("/auth/login");
   });
 });
 
@@ -27,8 +28,8 @@ describe("resolveRoleRedirect", () => {
     expect(resolveRoleRedirect("admin", "agent")).toBe("/admin");
   });
 
-  it("does not redirect while the profile is still loading", () => {
-    expect(resolveRoleRedirect(null, "admin")).toBeNull();
-    expect(resolveRoleRedirect(undefined, "agent")).toBeNull();
+  it("denies a required role when the profile is missing", () => {
+    expect(resolveRoleRedirect(null, "admin")).toBe("/auth/login");
+    expect(resolveRoleRedirect(undefined, "agent")).toBe("/auth/login");
   });
 });

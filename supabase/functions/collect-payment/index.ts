@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { enforceRateLimit } from "../_shared/rate-limit.ts";
+import { securedCallbackUrl } from "../_shared/mpesa-callback-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -139,7 +140,7 @@ serve(async (req) => {
         PartyA: phone,
         PartyB: MPESA_SHORTCODE,
         PhoneNumber: phone,
-        CallBackURL: MPESA_CALLBACK_URL,
+        CallBackURL: securedCallbackUrl(),
         AccountReference: pkg.tracking_number,
         TransactionDesc: "Delivery payment on collection",
       }),

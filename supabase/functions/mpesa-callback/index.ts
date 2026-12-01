@@ -28,9 +28,7 @@ serve(async (req) => {
     }
 
     // ── Caller verification ──
-    // Safaricom does not sign callbacks, so a shared secret carried in the
-    // callback URL is the practical verification. Set MPESA_CALLBACK_SECRET
-    // and append ?secret=<value> to the URL registered in the M-Pesa portal.
+    // Both STK initiators append the app-owned token to their callback URL.
     const CALLBACK_SECRET = Deno.env.get("MPESA_CALLBACK_SECRET");
     if (CALLBACK_SECRET) {
       const url = new URL(req.url);
@@ -43,15 +41,18 @@ serve(async (req) => {
         );
       }
     } else {
-      console.warn("MPESA_CALLBACK_SECRET is not configured; callback accepts any caller. Configure it and add ?secret=<value> to the registered callback URL.");
+      return new Response(JSON.stringify({ ResultCode: 1, ResultDesc: 'Callback protection unavailable' }), {
+        status: 503, headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const callback: STKCallback = await req.json();
 
-    console.log("M-Pesa Callback received:", JSON.stringify(callback, null, 2));
-
-    const { stkCallback } = callback.Body;
+    const stkCallback = callback?.Body?.stkCallback;
+    if (!stkCallback || typeof stkCallback.CheckoutRequestID !== 'string' || typeof stkCallback.ResultCode !== 'number') {
+      return new Response(JSON.stringify({ ResultCode: 1, ResultDesc: 'Invalid callback' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+    }
     const { ResultCode, ResultDesc, CheckoutRequestID, CallbackMetadata } = stkCallback;
 
     if (!CheckoutRequestID) {
@@ -146,7 +147,7 @@ serve(async (req) => {
 
 
     if (ResultCode === 0) {
-      console.log("Payment successful:", mpesaReceiptNumber);
+      console.log("Payment callback confirmed");
 
       const { error } = await supabase
         .from("packages")
@@ -174,7 +175,7 @@ serve(async (req) => {
         });
       }
     } else {
-      console.log("Payment failed:", ResultDesc);
+      console.log("Payment callback unsuccessful");
 
       await supabase
         .from("packages")

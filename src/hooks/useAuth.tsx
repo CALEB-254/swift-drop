@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { authGuard } from '@/lib/authGuard';
@@ -31,73 +31,49 @@ export function useAuth() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const revision = useRef(0);
 
-  const refresh = async () => {
+  // Profiles contain display fields; authorization comes from user_roles.
+  const loadProfile = useCallback(async (userId: string) => {
+    const [profileResult, roleResult] = await Promise.all([
+      supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', userId),
+    ]);
+    const roles = roleResult.data?.map(row => row.role) || [];
+    const role = roles.includes('admin') ? 'admin' : roles.includes('agent') ? 'agent' : roles.includes('sender') ? 'sender' : null;
+    if (profileResult.error || roleResult.error || !profileResult.data || !role) return null;
+    return { ...profileResult.data, role } as Profile;
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const request = ++revision.current;
+    setLoading(true);
     // Re-validate the session with the Auth server (trusted), then refresh profile.
     const { data: userData } = await supabase.auth.getUser();
     const freshUser = userData?.user ?? null;
-    setUser(freshUser);
     const { data: sessData } = await supabase.auth.getSession();
-    setSession(sessData?.session ?? null);
-    if (freshUser) {
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', freshUser.id)
-        .maybeSingle();
-      setProfile(profileData);
-    } else {
-      setProfile(null);
-    }
-  };
+    const freshProfile = freshUser ? await loadProfile(freshUser.id) : null;
+    if (request !== revision.current) return;
+    setUser(freshUser);
+    setSession(freshUser ? sessData?.session ?? null : null);
+    setProfile(freshProfile);
+    setLoading(false);
+  }, [loadProfile]);
 
   useEffect(() => {
     // Set up auth state listener BEFORE checking session
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          // Fetch profile after auth state change - use maybeSingle to handle missing profiles
-          setTimeout(async () => {
-            const { data: profileData } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('user_id', session.user.id)
-              .maybeSingle();
-            setProfile(profileData);
-          }, 0);
-        } else {
-          setProfile(null);
-        }
-        
-        setLoading(false);
+      () => {
+        // Run outside the auth callback to avoid the auth client's lock.
+        setTimeout(() => { void refresh(); }, 0);
       }
     );
 
     // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        supabase
-          .from('profiles')
-          .select('*')
-          .eq('user_id', session.user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            setProfile(data);
-            setLoading(false);
-          });
-      } else {
-        setLoading(false);
-      }
-    });
+    void refresh();
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [refresh]);
 
   const signUp = async (
     email: string,
@@ -136,7 +112,7 @@ export function useAuth() {
         data: {
           full_name: fullName,
           phone: normalizedPhone,
-          role,
+          role: 'sender',
         },
       },
     });

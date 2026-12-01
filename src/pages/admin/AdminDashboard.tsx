@@ -117,9 +117,8 @@ export default function AdminDashboard() {
       tickets: ticketRes.data || [],
       promos: promoRes.data || [],
       config: configRes.data || [],
-      // Default to the least-privileged level: an admin whose level cannot be
-      // verified server-side must not gain super-admin visibility.
-      adminLevel: levelRes.data?.admin_role || 'operations_admin',
+      // Unverified levels grant no administrative tab permissions.
+      adminLevel: levelRes.data?.admin_role || null,
       stats: {
         totalPackages: pkgs.length,
         totalUsers: profiles.filter((p: any) => p.role === 'sender').length,

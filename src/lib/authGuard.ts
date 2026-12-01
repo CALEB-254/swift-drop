@@ -14,8 +14,12 @@ export async function authGuard(
     const { data, error } = await supabase.functions.invoke('auth-guard', {
       body: { action, identifier },
     });
-    if (!error && data && data.allowed === false) {
-      const mins = Math.max(1, Math.ceil(((data.retry_after ?? 60) as number) / 60));
+    let result = data;
+    if (error && 'context' in error && error.context instanceof Response) {
+      result = await error.context.clone().json().catch(() => null);
+    }
+    if (result && (result.allowed === false || result.retry_after > 0)) {
+      const mins = Math.max(1, Math.ceil(((result.retry_after ?? 60) as number) / 60));
       throw new Error(
         `Too many attempts. Please try again in about ${mins} minute${mins === 1 ? '' : 's'}.`,
       );

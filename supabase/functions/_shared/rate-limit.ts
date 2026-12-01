@@ -22,7 +22,7 @@ export function getClientIp(req: Request): string {
 /**
  * Enforce a rate limit. Returns a 429 Response when the limit is exceeded,
  * or null when the caller may proceed.
- * Fails open only if the limiter store itself is unreachable.
+ * Financial endpoints fail closed if the shared store is unavailable.
  */
 export async function enforceRateLimit(opts: {
   req: Request;
@@ -33,7 +33,10 @@ export async function enforceRateLimit(opts: {
   lockoutSeconds?: number;
   userId?: string;
 }): Promise<Response | null> {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
+  const unavailable = () => new Response(JSON.stringify({ success: false, error: 'Request protection temporarily unavailable. Please retry shortly.' }), {
+    status: 503, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Retry-After': '60' },
+  });
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return unavailable();
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
   const { data, error } = await admin.rpc("check_rate_limit", {
     _bucket_key: opts.bucketKey,
@@ -44,7 +47,7 @@ export async function enforceRateLimit(opts: {
     _ip: getClientIp(opts.req),
     _user_id: opts.userId ?? null,
   });
-  if (error) return null; // limiter unavailable — do not block legitimate traffic
+  if (error || !data || typeof data.allowed !== 'boolean') return unavailable();
   if (data && data.allowed === false) {
     return new Response(
       JSON.stringify({

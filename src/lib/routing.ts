@@ -10,8 +10,12 @@ export const roleHome = (role: AppRole | string | null | undefined): string => {
       return "/admin";
     case "agent":
       return "/agent";
-    default:
+    case "rider":
+      return "/rider";
+    case "sender":
       return "/sender";
+    default:
+      return "/auth/login";
   }
 };
 
@@ -21,6 +25,6 @@ export const resolveRoleRedirect = (
   requiredRole?: AppRole,
 ): string | null => {
   if (!requiredRole) return null;
-  if (!role) return null; // profile not loaded yet — don't bounce the user
+  if (!role) return "/auth/login";
   return role === requiredRole ? null : roleHome(role);
 };

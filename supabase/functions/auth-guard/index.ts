@@ -2,7 +2,6 @@
 // reset. The client calls this BEFORE running the corresponding Supabase
 // auth call; the attempt (success or failure) is recorded here.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { enforceRateLimit, getClientIp } from "../_shared/rate-limit.ts";
 
 const CORS_HEADERS = {
@@ -10,9 +9,6 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -35,6 +31,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS_HEADERS });
   try {
     const body = await req.json();
+    if (typeof body?.identifier !== 'string' || body.identifier.length > 254) return json({ success: false, error: 'Invalid identifier' }, 400);
     const action: string = body?.action ?? "login";
     const identifier = normalizeIdentifier(body?.identifier ?? "");
     const ip = getClientIp(req);
@@ -82,7 +79,6 @@ serve(async (req) => {
 
     return json({ success: true, allowed: true });
   } catch {
-    // Fail open: a broken guard must not lock everyone out of the app.
-    return json({ success: true, allowed: true });
+    return json({ success: false, error: 'Invalid request' }, 400);
   }
 });
