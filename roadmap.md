@@ -1,35 +1,26 @@
-# Security Hardening (brief: SwiftDrop_Delivery_App_-_Security_Hardening_pasted.md)
+# Security hardening
 
-User decisions: lock ALL protected pages behind auth+role; ad-hoc DB rate limiter; keep public tracking (hardened).
+User decisions: protect private dashboards by verified sign-in and role; database-backed limiter; retain sanitized public tracking.
 
-## Backend / database
-- [x] Rate-limit store + check_rate_limit() migration applied (per-bucket fixed window, lockout, cleanup)
-- [x] Package-creation rate limit trigger (100/hr per user)
-- [x] Public tracking rate-limited inside get_public_tracking (30/hr per tracking number; also caps shared-link PIN guessing)
-- [x] Policies scoped to authenticated; anon EXECUTE revoked from role helpers/trigger funcs
-- [ ] Fix collect_delivery_cash IDOR (assignment/ownership check)
-- [ ] Add assignment checks to release_package + release_package_without_code
-- [ ] Revoke no-PIN pay_with_pochi(uuid[]) overload from clients
-- [ ] Audit-log rows for blocked rate-limit hits (package create)
-- [ ] Rate limit edge functions: mpesa-payment, collect-payment, send-pochi-code, admin-create-user (shared _shared/rate-limit.ts, IP+user keyed, HTTP 429 + retry_after)
-- [ ] mpesa-callback: optional shared-secret check (MPESA_CALLBACK_SECRET) + log
-- [ ] New auth-guard edge function: login/signup/reset attempt limits + audit logging (8/15min lockout login, signup 5/hr, reset 3/hr)
+## Completed and checked
+- [x] Fail-closed dashboard checks; sender/rider separation; server-owned user roles.
+- [x] Unknown administrator levels grant no tabs.
+- [x] Sender-only self-registration trigger; validated administrator role input.
+- [x] Atomic request limiter; financial endpoint protection; authentication preflight cooldown handling.
+- [x] Public tracking volatility, sanitized events, durable limits, secured-link attempt limits.
+- [x] Assignment checks for collection/release and no-PIN payment grant revocation (earlier migrations verified).
+- [x] Financial immutability preserves trusted backend writer identity; PIN setup is initialize-only.
+- [x] Required callback token automatically registered by both STK initiators; unsigned requests rejected.
+- [x] Recipient-scoped notification media access.
+- [x] Private-page noindex/robots and referrer metadata.
+- [x] Audit triggers for authenticated rate-limit blocks and role changes; anonymous blocks retained privately.
+- [x] Twenty regression tests, six database checks, signed-in sender and public-tracking browser checks, real 429 verification.
+- [x] Basic database scan rechecked with no findings.
 
-## Routes / client RBAC
-- [ ] routing.ts fail-open fix: missing profile => deny with loading state, not render
-- [ ] ProtectedRoute: rider role support (riders table), sender role required on /sender/* (rider record -> bounce to /rider)
-- [ ] /rider gets rider guard
-- [ ] AdminDashboard: adminLevel defaults to lowest privilege, canAccess deny when unknown; refunds/audit gated
-
-## SEO / headers
-- [ ] robots.txt: disallow app routes, /t/, /s/
-- [ ] noindex meta on all protected routes (via ProtectedRoute) and tracking pages
-- [ ] index.html: referrer-policy, frame-ancestors CSP meta, upgrade-insecure-requests
-
-## Audit logging
-- [ ] Login attempts (fail/success), rate-limit violations, role changes -> audit_logs (from edge functions)
-
-## Testing + report
-- [ ] Playwright: anonymous direct-URL access redirects to login; wrong-role gets denied; public tracking still works
-- [ ] REST/SQL checks: anon cannot call role helpers; tracking 429 after 30/hr; edge 429
-- [ ] Final security report in chat
+## Explicitly not certified
+- [ ] Full hosted authentication/OTP rate-limit policy and bypass resistance: hosted controls are not exposed by available configuration tools; preflight is supplementary.
+- [ ] Hosting-level CSP frame protection/HSTS/nosniff: hosting does not support project header configuration files.
+- [ ] Real STK-to-callback and wallet balance test: requires an approved test payment and dedicated role accounts; no real money moved.
+- [ ] Existing privileged-account provenance: requires owner review before removing access.
+- [ ] Server-derived prices for every doorstep tariff: existing packages do not persist the selected destination zone; needs a separate compatible pricing change, not certified here.
+- [ ] Independent deep code scan: asynchronous scan reports separately and may identify additional work.

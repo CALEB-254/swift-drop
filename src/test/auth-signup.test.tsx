@@ -25,6 +25,7 @@ const { authMock, rpcMock, fromMock } = vi.hoisted(() => {
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     auth: authMock,
+    functions: { invoke: async () => ({ data: { allowed: true }, error: null }) },
     rpc: (...args: any[]) => (rpcMock as any)(...args),
     from: (...args: any[]) => (fromMock as any)(...args),
   },
@@ -49,7 +50,8 @@ function getSignUp() {
     return null;
   }
   render(<MemoryRouter><Probe /></MemoryRouter>);
-  return api!;
+  if (!api) throw new Error('Auth harness did not initialize');
+  return api as ReturnType<typeof useAuth>;
 }
 
 beforeEach(() => {
@@ -97,6 +99,12 @@ describe('signup', () => {
       signUp('a@b.com', 'secret123', 'Jane Doe', '0712345678', 'sender'),
     ).rejects.toThrow(/already uses this phone number/i);
     expect(authMock.signUp).not.toHaveBeenCalled();
+  });
+
+  it('always requests sender signup even if a caller supplies agent', async () => {
+    authMock.signUp.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+    await getSignUp().signUp('qa@example.invalid', 'secret123', 'Jane Doe', '0712345678', 'agent');
+    expect(authMock.signUp).toHaveBeenCalledWith(expect.objectContaining({ options: expect.objectContaining({ data: expect.objectContaining({ role: 'sender' }) }) }));
   });
 
   it('surfaces server-side validation rejections from the database', async () => {

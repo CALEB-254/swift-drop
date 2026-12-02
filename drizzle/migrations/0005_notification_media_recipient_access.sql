@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Signed-in users can read notification media" ON storage.objects;
+CREATE POLICY "Notification recipients can read their media" ON storage.objects FOR SELECT TO authenticated USING (bucket_id='notification-media' AND (public.is_admin(auth.uid()) OR EXISTS(SELECT 1 FROM public.notifications n WHERE n.user_id=auth.uid() AND split_part(split_part(n.media_url,'/notification-media/',2),'?',1)=storage.objects.name)));

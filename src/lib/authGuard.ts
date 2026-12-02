@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
  * Server-side attempt guard for authentication actions.
  * The auth-guard edge function records the attempt and enforces cooldowns;
  * a "Too many attempts" error is thrown when the caller is rate limited.
- * Infrastructure errors fail open so the app never locks everyone out.
+ * Unavailable protection produces a retryable error, not an allowed request.
  */
 export async function authGuard(
   action: 'login' | 'signup' | 'reset',
@@ -24,8 +24,9 @@ export async function authGuard(
         `Too many attempts. Please try again in about ${mins} minute${mins === 1 ? '' : 's'}.`,
       );
     }
+    if (error || result?.allowed !== true) throw new Error('Sign-in protection is temporarily unavailable. Please retry shortly.');
   } catch (e) {
-    if (e instanceof Error && e.message.startsWith('Too many attempts')) throw e;
-    // Fail open: the guard must not lock users out when unreachable.
+    if (e instanceof Error) throw e;
+    throw new Error('Sign-in protection is temporarily unavailable. Please retry shortly.');
   }
 }

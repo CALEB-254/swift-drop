@@ -16,7 +16,7 @@ import { logger } from '@/lib/logger';
 
 interface SharedResult {
   found: boolean;
-  reason?: 'invalid' | 'revoked' | 'expired' | 'pin_required' | 'bad_pin';
+  reason?: 'invalid' | 'revoked' | 'expired' | 'pin_required' | 'bad_pin' | 'rate_limited';
   tracking_number?: string;
   status?: PackageStatus;
   destination?: string;
@@ -31,6 +31,7 @@ const REASONS: Record<string, string> = {
   revoked: 'This tracking link has been revoked by the sender.',
   expired: 'This tracking link has expired. Ask the sender for a new one.',
   bad_pin: 'Incorrect PIN. Please try again.',
+  rate_limited: 'Too many tracking attempts. Please wait before trying again.',
 };
 
 /** Secure shareable tracking page at /s/:token — supports optional PIN and expiry. */

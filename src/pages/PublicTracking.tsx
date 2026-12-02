@@ -14,6 +14,7 @@ import { useNoIndex } from '@/hooks/useNoIndex';
 
 interface PublicPackage {
   found: boolean;
+  reason?: string;
   tracking_number?: string;
   status?: PackageStatus;
   destination?: string;
@@ -73,9 +74,9 @@ export default function PublicTracking() {
           <Card className="border-0 shadow-card">
             <CardContent className="flex flex-col items-center py-12">
               <PackageIcon className="w-14 h-14 text-muted-foreground mb-4" />
-              <h2 className="font-display font-semibold text-lg mb-1">Package not found</h2>
+              <h2 className="font-display font-semibold text-lg mb-1">{data?.reason === 'rate_limited' ? 'Please try again later' : 'Package not found'}</h2>
               <p className="text-sm text-muted-foreground text-center">
-                We could not find a package with this tracking number.
+                {data?.reason === 'rate_limited' ? 'Too many tracking requests. Please wait before refreshing.' : 'We could not find a package with this tracking number.'}
               </p>
             </CardContent>
           </Card>

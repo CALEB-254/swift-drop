@@ -5,3 +5,6 @@
 - Public tracking returns only sanitized status events, never notification bodies, release codes, or personal details.
 - Use the database-backed atomic limiter for financial endpoints and tracking; return retry information without rolling back limiter writes.
 - Authentication preflight limits supplement, but do not replace, the hosted authentication service's own protections.
+- Keep the package financial guard SECURITY INVOKER so it can distinguish direct account writes from authorized privileged function writes; never trust request-settable bypass flags.
+- Pochi security setup initializes an unset PIN only; any reset flow must independently verify recovery authorization.
+- STK initiators register an app-owned tokenized callback URL; callbacks must fail closed without that token, and raw payment payloads must not be logged.

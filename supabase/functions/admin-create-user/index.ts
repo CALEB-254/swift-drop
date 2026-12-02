@@ -8,9 +8,9 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? '';
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? '';
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? '';
 
 interface Body {
   email: string;
@@ -60,6 +60,9 @@ serve(async (req) => {
     const body: Body = await req.json();
     if (!body.email || !body.password || !body.full_name || !body.phone || !body.role) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (!['sender', 'agent', 'admin', 'rider'].includes(body.role) || (body.admin_role && !['super_admin','operations_admin','finance_admin','support_admin'].includes(body.admin_role))) {
+      return new Response(JSON.stringify({ error: 'Invalid account role' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
     if (body.role === "admin" && !isSuperAdmin) {
       return new Response(JSON.stringify({ error: "Only a super admin can create admin accounts" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
