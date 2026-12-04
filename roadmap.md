@@ -3,14 +3,13 @@
 ## Current audit
 - [x] Trace package, payment, access, and live-update paths.
 - [x] Run initial access, signup, routing, and package tests: 28 passed.
-- [ ] Repair and behavior-test support conversation ownership. Live policy lacks ticket ownership; blocked by exhausted credits.
-- [ ] Restore assigned rider package and log access with controlled mutations. Live package policies lack rider access; blocked by exhausted credits.
-- [ ] Prevent staff from self-editing verification and employment data. Live rider/agent update policies allow own-record writes; blocked by exhausted credits.
-- [ ] Repair verified payment, callback, withdrawal, and lifecycle defects. Live release functions lack payment gating; remaining reports need runtime confirmation; blocked by exhausted credits.
-- [ ] Exercise integrated sender, agent, rider, and admin workflows. Blocked by exhausted credits and approved payment/role test accounts.
+- [ ] Repair verified payment, withdrawal, refund, role-query, and package handover defects.
+- [ ] Restore assigned rider package/log access; secure support-ticket ownership and staff self-edits.
+- [ ] Retest sender, agent, rider, and admin workflows; record any external configuration blockers.
+- [ ] Confirm the server-authoritative delivery price source before enforcing package fees.
 - [ ] Record unavailable live-payment and hardware tests without claiming certification.
 
-Audit checkpoint: no workflow repairs have been applied in this continuation. Existing access tests pass, including signed-out sender redirects; the reported infinite-loading issue is not present in current source. Read-only source reports are leads, not proof of deployed behavior. Live policy/function inspection confirmed the access and release gaps above. The previously started deep scan will report separately.
+Audit checkpoint: live database inspection and the completed deep scan confirmed payment, withdrawal, refund, role-disclosure, package-access, and handover gaps. Repairs and behavior tests are in progress. Existing access tests passed previously; real payments and hardware remain unverified.
 
 ## Previous security hardening
 
